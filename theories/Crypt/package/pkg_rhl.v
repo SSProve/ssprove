@@ -338,8 +338,9 @@ Lemma eq_up_to_inv_adversary_link :
       ⦃ λ '(b₀, s₀) '(b₁, s₁), b₀ = b₁ ∧ I (s₀, s₁) ⦄.
 Proof.
   intros L₀ L₁ LA E p₀ p₁ I B A vp₀ vp₁ vA hLA hp.
-  induction A in vA |- *.
+  elim: vA.
   - cbn - [semantic_judgement].
+    move=> x.
     eapply weaken_rule. 1: apply ret_rule.
     intros [h₀ h₁] post.
     cbn. unfold SPropMonadicStructures.SProp_op_order.
@@ -347,7 +348,7 @@ Proof.
     intros [HI Hp].
     apply Hp. intuition auto.
   - cbn - [semantic_judgement].
-    apply inversion_valid_opr in vA as hA. destruct hA as [hi vk].
+    move=> o x k hi vk ?.
 
     destruct vp₀ as [vp0e vp0i].
     specialize (vp0e o) as [vp0e _].
@@ -365,11 +366,10 @@ Proof.
     intros a₀ a₁.
     apply pre_hypothesis_rule.
     intros s₀ s₁ [? ?]. subst.
-    eapply pre_weaken_rule. 1: eapply H.
-    + eapply vk.
-    + cbn. intros s₀' s₁' [? ?]. subst. auto.
+    eapply pre_weaken_rule => //.
+    cbn. intros s₀' s₁' [? ?]. subst. auto.
   - cbn - [semantic_judgement bindrFree].
-    apply inversion_valid_getr in vA as hA. destruct hA as [hi vk].
+    move=> l k hi vk ?.
     match goal with
     | |- ⊨ ⦃ ?pre_ ⦄ bindrFree ?m_ ?f1_ ≈ bindrFree _ ?f2_ ⦃ ?post_ ⦄ =>
       eapply (bind_rule_pp (f1 := f1_) (f2 := f2_) m_ m_ pre_ _ post_)
@@ -378,11 +378,10 @@ Proof.
     + intros a₀ a₁. cbn - [semantic_judgement].
       eapply pre_hypothesis_rule.
       intros s₀ s₁ [? ?]. subst a₁.
-      eapply pre_weaken_rule. 1: eapply H.
-      * eapply vk.
-      * cbn. intros s₀' s₁' [? ?]. subst. auto.
+      eapply pre_weaken_rule => //.
+      cbn. intros s₀' s₁' [? ?]. subst. auto.
   - cbn - [semantic_judgement bindrFree].
-    apply inversion_valid_putr in vA as hA. destruct hA as [hi vk].
+    move=> l v k hi vk ?.
     match goal with
     | |- ⊨ ⦃ ?pre_ ⦄ bindrFree ?m_ ?f1_ ≈ bindrFree _ ?f2_ ⦃ ?post_ ⦄ =>
       eapply (bind_rule_pp (f1 := f1_) (f2 := f2_) m_ m_ pre_ _ post_)
@@ -391,18 +390,17 @@ Proof.
     + intros a₀ a₁. cbn - [semantic_judgement].
       eapply pre_hypothesis_rule.
       intros s₀ s₁ [? ?]. subst a₁.
-      eapply pre_weaken_rule. 1: eapply IHA.
-      * eapply vk.
-      * cbn. intros s₀' s₁' [? ?]. subst. auto.
+      eapply pre_weaken_rule => //.
+      cbn. intros s₀' s₁' [? ?]. subst. auto.
   - cbn - [semantic_judgement bindrFree].
+    move=> op k vk ?.
     eapply bind_rule_pp.
     + eapply (@sampler_case LA). auto.
     + intros a₀ a₁. cbn - [semantic_judgement].
       eapply pre_hypothesis_rule.
       intros s₀ s₁ [? ?]. subst a₁.
-      eapply pre_weaken_rule. 1: eapply H.
-      * eapply inversion_valid_sampler. eauto.
-      * cbn. intros s₀' s₁' [? ?]. subst. auto.
+      eapply pre_weaken_rule => //.
+      cbn. intros s₀' s₁' [? ?]. subst. auto.
 Qed.
 
 (* TODO: generalize, this proof is the same as for eq_upto_inv_perf_ind*)

@@ -33,7 +33,7 @@ Unset SsrOldRewriteGoalsOrder. (* remove the line when requiring MathComp >= 2.6
 From extructures Require Import ord fset fmap.
 From SSProve.Crypt Require Import Prelude Axioms pkg_core_definition
   pkg_composition pkg_notation choice_type fmap_extra.
-From Stdlib Require Import Utf8 Setoids.Setoid Classes.Morphisms.
+From Stdlib Require Import Utf8 Setoids.Setoid Classes.Morphisms Program.Tactics.
 
 Import PackageNotation.
 #[local] Open Scope package_scope.
@@ -41,6 +41,9 @@ Import PackageNotation.
 Set Bullet Behavior "Strict Subproofs".
 Set Default Goal Selector "!".
 Set Primitive Projections.
+
+(* Reset obligation tactic as overridden by mathcomp-classical/filter.v *)
+#[global,export] Obligation Tactic := program_simpl.
 
 Ltac package_obtac :=
   (* Or try (Tactics.program_simpl; fail); simpl ? *)
