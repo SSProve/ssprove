@@ -1,6 +1,5 @@
-From Stdlib Require Import Utf8.
+From Stdlib Require Import Utf8 Setoids.Setoid Classes.Morphisms.
 Set Warnings "-ambiguous-paths,-notation-overridden,-notation-incompatible-format".
-
 From mathcomp Require Import ssrnat ssreflect ssrfun ssrbool ssrnum eqtype
   choice reals distr seq all_algebra fintype realsum order.
 Set Warnings "ambiguous-paths,notation-overridden,notation-incompatible-format".
