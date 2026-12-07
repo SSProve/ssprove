@@ -14,20 +14,12 @@ Set Warnings "ambiguous-paths,notation-overridden,notation-incompatible-format".
 From extructures Require Import ord fset fmap.
 From SSProve.Mon Require Import SPropBase.
 From SSProve.Crypt Require Import Prelude Axioms ChoiceAsOrd SubDistr Couplings
-  RulesStateProb UniformStateProb UniformDistrLemmas StateTransfThetaDens
+  RulesStateProb UniformStateProb UniformDistrLemmas StateTransfThetaDens FreeProbProg
   StateTransformingLaxMorph choice_type pkg_core_definition pkg_notation
   pkg_tactics pkg_composition pkg_heap pkg_semantics pkg_advantage
   pkg_invariants pkg_distr Casts fmap_extra.
-Require Import Equations.Prop.DepElim.
-From Equations Require Import Equations.
-
-(* Must come after importing Equations.Equations, who knows why. *)
-From SSProve.Crypt Require Import FreeProbProg.
 
 Import Num.Theory.
-
-Set Equations With UIP.
-Set Equations Transparent.
 
 Import SPropNotations.
 Import PackageNotation.
@@ -276,7 +268,7 @@ Proof.
     }
     destruct e as [? e].
     apply pmulr_me in e. 2: auto.
-    apply ge0_eq in e. noconf e.
+    apply ge0_eq in e. case: e; intros; subst.
     eapply hpost. intuition auto.
 Qed.
 
@@ -346,8 +338,9 @@ Lemma eq_up_to_inv_adversary_link :
       ⦃ λ '(b₀, s₀) '(b₁, s₁), b₀ = b₁ ∧ I (s₀, s₁) ⦄.
 Proof.
   intros L₀ L₁ LA E p₀ p₁ I B A vp₀ vp₁ vA hLA hp.
-  induction A in vA |- *.
+  elim: vA.
   - cbn - [semantic_judgement].
+    move=> x.
     eapply weaken_rule. 1: apply ret_rule.
     intros [h₀ h₁] post.
     cbn. unfold SPropMonadicStructures.SProp_op_order.
@@ -355,7 +348,7 @@ Proof.
     intros [HI Hp].
     apply Hp. intuition auto.
   - cbn - [semantic_judgement].
-    apply inversion_valid_opr in vA as hA. destruct hA as [hi vk].
+    move=> o x k hi vk ?.
 
     destruct vp₀ as [vp0e vp0i].
     specialize (vp0e o) as [vp0e _].
@@ -373,11 +366,10 @@ Proof.
     intros a₀ a₁.
     apply pre_hypothesis_rule.
     intros s₀ s₁ [? ?]. subst.
-    eapply pre_weaken_rule. 1: eapply H.
-    + eapply vk.
-    + cbn. intros s₀' s₁' [? ?]. subst. auto.
+    eapply pre_weaken_rule => //.
+    cbn. intros s₀' s₁' [? ?]. subst. auto.
   - cbn - [semantic_judgement bindrFree].
-    apply inversion_valid_getr in vA as hA. destruct hA as [hi vk].
+    move=> l k hi vk ?.
     match goal with
     | |- ⊨ ⦃ ?pre_ ⦄ bindrFree ?m_ ?f1_ ≈ bindrFree _ ?f2_ ⦃ ?post_ ⦄ =>
       eapply (bind_rule_pp (f1 := f1_) (f2 := f2_) m_ m_ pre_ _ post_)
@@ -386,11 +378,10 @@ Proof.
     + intros a₀ a₁. cbn - [semantic_judgement].
       eapply pre_hypothesis_rule.
       intros s₀ s₁ [? ?]. subst a₁.
-      eapply pre_weaken_rule. 1: eapply H.
-      * eapply vk.
-      * cbn. intros s₀' s₁' [? ?]. subst. auto.
+      eapply pre_weaken_rule => //.
+      cbn. intros s₀' s₁' [? ?]. subst. auto.
   - cbn - [semantic_judgement bindrFree].
-    apply inversion_valid_putr in vA as hA. destruct hA as [hi vk].
+    move=> l v k hi vk ?.
     match goal with
     | |- ⊨ ⦃ ?pre_ ⦄ bindrFree ?m_ ?f1_ ≈ bindrFree _ ?f2_ ⦃ ?post_ ⦄ =>
       eapply (bind_rule_pp (f1 := f1_) (f2 := f2_) m_ m_ pre_ _ post_)
@@ -399,18 +390,17 @@ Proof.
     + intros a₀ a₁. cbn - [semantic_judgement].
       eapply pre_hypothesis_rule.
       intros s₀ s₁ [? ?]. subst a₁.
-      eapply pre_weaken_rule. 1: eapply IHA.
-      * eapply vk.
-      * cbn. intros s₀' s₁' [? ?]. subst. auto.
+      eapply pre_weaken_rule => //.
+      cbn. intros s₀' s₁' [? ?]. subst. auto.
   - cbn - [semantic_judgement bindrFree].
+    move=> op k vk ?.
     eapply bind_rule_pp.
     + eapply (@sampler_case LA). auto.
     + intros a₀ a₁. cbn - [semantic_judgement].
       eapply pre_hypothesis_rule.
       intros s₀ s₁ [? ?]. subst a₁.
-      eapply pre_weaken_rule. 1: eapply H.
-      * eapply inversion_valid_sampler. eauto.
-      * cbn. intros s₀' s₁' [? ?]. subst. auto.
+      eapply pre_weaken_rule => //.
+      cbn. intros s₀' s₁' [? ?]. subst. auto.
 Qed.
 
 (* TODO: generalize, this proof is the same as for eq_upto_inv_perf_ind*)
@@ -1148,7 +1138,7 @@ Proof.
   - eapply rreflexivity_rule.
   - intros a₀ a₁.
     eapply rpre_hypothesis_rule. intros s₀ s₁ e.
-    noconf e.
+    case: e; intros; subst.
     eapply rpre_weaken_rule. 1: eapply h.
     cbn. intros ? ? [? ?]. subst. reflexivity.
 Qed.
@@ -1163,7 +1153,7 @@ Proof.
   eapply r_bind.
   - rewrite !bind_ret in h. exact h.
   - intros a₀ a₁.
-    apply rpre_hypothesis_rule. intros s₀ s₁ e. noconf e.
+    apply rpre_hypothesis_rule. intros s₀ s₁ e. case: e; intros; subst.
     eapply rpre_weaken_rule. 1: eapply rreflexivity_rule.
     cbn. intros ? ? [? ?]. subst. reflexivity.
 Qed.
@@ -1342,7 +1332,7 @@ Proof.
       eapply rpre_hypothesis_rule. simpl. intros s₀ s₁ [ea es]. subst.
       eapply rpre_weaken_rule. 1: exact h.
       simpl. intros h₀ h₁ [? ?]. subst. reflexivity.
-    + simpl. intros s₀ s₁ e. noconf e. intuition auto.
+    + simpl. intros s₀ s₁ e. case: e; intros; subst. intuition auto.
 Qed.
 
 (* A slightly more general version where we don't fix the precondition *)
@@ -1434,7 +1424,7 @@ Proof.
     }
     destruct e as [? e].
     apply pmulr_me in e. 2: auto.
-    apply ge0_eq in e. noconf e.
+    apply ge0_eq in e. case: e; intros; subst.
     eapply hpost. intuition auto.
 Qed.
 
@@ -1460,7 +1450,7 @@ Proof.
   - intros [] [] e.
     unfold SDistr_unit in e.
     rewrite dunit1E in e.
-    apply ge0_eq in e. noconf e.
+    apply ge0_eq in e. case: e; intros; subst.
     eapply hpost. intuition auto.
 Qed.
 
@@ -1481,7 +1471,7 @@ Proof.
     reflexivity.
   - intros [] [] e.
     unfold SDistr_unit in e. rewrite dunit1E in e.
-    apply ge0_eq in e. noconf e.
+    apply ge0_eq in e. case: e; intros; subst.
     eapply hpost. intuition auto.
 Qed.
 
@@ -1560,7 +1550,7 @@ Proof.
         rewrite dlet_unit. reflexivity.
     + intros [] [] e.
       rewrite dunit1E in e.
-      apply ge0_eq in e. noconf e.
+      apply ge0_eq in e. case: e; intros; subst.
       eapply hpost. intuition auto.
   - intros x _.
     apply rpre_hypothesis_rule. intros s₀ s₁ [? hpre]. subst.
@@ -1603,7 +1593,7 @@ Proof.
         rewrite dlet_unit. reflexivity.
     + intros [] [] e.
       rewrite dunit1E in e.
-      apply ge0_eq in e. noconf e.
+      apply ge0_eq in e. case: e; intros; subst.
       eapply hpost. intuition auto.
   - intros _ x.
     apply rpre_hypothesis_rule. intros s₀ s₁ [? hpre]. subst.
@@ -1741,7 +1731,7 @@ Proof.
         rewrite dlet_unit. reflexivity.
     + intros [] [] e.
       rewrite dunit1E in e.
-      apply ge0_eq in e. noconf e.
+      apply ge0_eq in e. case: e; intros; subst.
       eapply hpost. intuition auto.
   - intros x _.
     eapply rpre_hypothesis_rule. intros s₀ s₁ [? hpre]. subst.
@@ -1777,7 +1767,7 @@ Proof.
         rewrite dlet_unit. reflexivity.
     + intros [] [] e.
       rewrite dunit1E in e.
-      apply ge0_eq in e. noconf e.
+      apply ge0_eq in e. case: e; intros; subst.
       eapply hpost. intuition auto.
   - intros _ x.
     eapply rpre_hypothesis_rule. intros s₀ s₁ [? hpre]. subst.
@@ -1831,7 +1821,7 @@ Proof.
         rewrite dlet_unit. reflexivity.
     + intros [] [] e.
       rewrite dunit1E in e.
-      apply ge0_eq in e. noconf e.
+      apply ge0_eq in e. case: e; intros; subst.
       eapply hpost. eexists. intuition eauto.
   - intros _ _. auto.
 Qed.
@@ -1860,7 +1850,7 @@ Proof.
         rewrite dlet_unit. reflexivity.
     + intros [] [] e.
       rewrite dunit1E in e.
-      apply ge0_eq in e. noconf e.
+      apply ge0_eq in e. case: e; intros; subst.
       eapply hpost. eexists. intuition eauto.
   - intros _ _. auto.
 Qed.
@@ -2111,7 +2101,7 @@ Proof.
     (f₀ := λ '(x, y), ret (y,x)) (f₁ := λ '(x, y), ret (y,x)) in h.
     2:{
       simpl. intros [] [].
-      eapply rpre_hypothesis_rule. intros ? ? e. noconf e.
+      eapply rpre_hypothesis_rule. intros ? ? e. case: e; intros; subst.
       eapply rpre_weaken_rule. 1: eapply rreflexivity_rule.
       simpl. intuition subst. reflexivity.
     }
@@ -2291,7 +2281,7 @@ Proof.
       unfold SDistr_bind, SDistr_unit.
       reflexivity.
   - intros [] [] e. rewrite dunit1E in e. apply ge0_eq in e.
-    noconf e. apply hpost. apply hpp. auto.
+    case: e; intros; subst. apply hpost. apply hpp. auto.
 Qed.
 
 Theorem r_dead_sample_L :
@@ -2545,7 +2535,7 @@ Proof.
   eapply r_bind.
   - eapply UniformIprod_UniformUniform.
   - intros [? ?] [? ?].
-    eapply rpre_hypothesis_rule. intros ? ? e. noconf e.
+    eapply rpre_hypothesis_rule. intros ? ? e. case: e; intros; subst.
     eapply rpre_weaken_rule.
     1: eapply h.
     simpl. intros ? ? [? ?]. subst. reflexivity.
@@ -2931,7 +2921,7 @@ Proof.
       rewrite e in hh. simpl in hh.
       rewrite Order.POrderTheory.ltxx in hh. discriminate.
     }
-    move: e => /eqP e. noconf e.
+    move: e => /eqP e. case: e; intros; subst.
     subst. f_equal.
     rewrite get_set_heap_neq //.
 Qed.

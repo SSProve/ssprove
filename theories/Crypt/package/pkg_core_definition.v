@@ -15,11 +15,6 @@ From extructures Require Import ord fset fmap.
 From SSProve.Crypt Require Import Prelude Axioms ChoiceAsOrd
   RulesStateProb StateTransformingLaxMorph choice_type Casts fmap_extra.
 
-Require Import Equations.Prop.DepElim.
-From Equations Require Import Equations.
-
-Set Equations With UIP.
-
 Set Bullet Behavior "Strict Subproofs".
 Set Default Goal Selector "!".
 Set Primitive Projections.
@@ -131,56 +126,6 @@ Section FreeModule.
         valid_code (sampler op k)
   .
 
-  Derive NoConfusion NoConfusionHom for choice_type.
-  Derive NoConfusion NoConfusionHom EqDec for nat.
-  Derive NoConfusion NoConfusionHom for raw_code.
-  Derive Signature for valid_code.
-
-  (* Inversion lemmata *)
-
-  Lemma inversion_valid_opr :
-    ∀ {A o x k},
-      @valid_code A (opr o x k) →
-      (fhas import o) *
-      (∀ v, valid_code (k v)).
-  Proof.
-    intros A o x k h.
-    dependent destruction h.
-    intuition auto.
-  Qed.
-
-  Lemma inversion_valid_getr :
-    ∀ {A l k},
-      @valid_code A (getr l k) →
-      (fhas Loc l) *
-      (∀ v, valid_code (k v)).
-  Proof.
-    intros A l k h.
-    dependent destruction h.
-    intuition auto.
-  Qed.
-
-  Lemma inversion_valid_putr :
-    ∀ {A l v k},
-      @valid_code A (putr l v k) →
-      (fhas Loc l) *
-      (valid_code k).
-  Proof.
-    intros A l v k h.
-    dependent destruction h.
-    intuition auto.
-  Qed.
-
-  Lemma inversion_valid_sampler :
-    ∀ {A op k},
-      @valid_code A (sampler op k) →
-      ∀ v, valid_code (k v).
-  Proof.
-    intros A op k h.
-    dependent destruction h.
-    auto.
-  Qed.
-
   Class ValidCode {A} (p : raw_code A) :=
     is_valid_code : valid_code p.
 
@@ -231,27 +176,6 @@ Section FreeModule.
     intros A B c k hc hk.
     induction hc. all: simpl.
     all: solve [ try constructor ; eauto ].
-  Qed.
-
-  Lemma inversion_valid_bind :
-    ∀ {A B} {c : raw_code A} {k : A → raw_code B},
-      ValidCode (bind c k) →
-      ValidCode c.
-  Proof.
-    intros A B c k h.
-    unfold ValidCode in *.
-    induction c.
-    - constructor.
-    - simpl in h. apply inversion_valid_opr in h. destruct h as [h1 h2].
-      constructor. all: eauto.
-    - simpl in h. apply inversion_valid_getr in h.
-      constructor. all: intuition eauto.
-    - simpl in h. apply inversion_valid_putr in h.
-      constructor. all: intuition eauto.
-    - simpl in h.
-      constructor. intro.
-      eapply inversion_valid_sampler in h.
-      eauto.
   Qed.
 
   (* Alternative to bind *)
@@ -315,25 +239,6 @@ Section FreeModule.
     - cbn. constructor. all: auto.
     - cbn. constructor. all: auto.
     - cbn. constructor. auto.
-  Qed.
-
-  Lemma inversion_valid_cmd_bind :
-    ∀ {A B} (c : command A) (k : A → raw_code B),
-      ValidCode (cmd_bind c k) →
-      ValidCommand c ∧ (∀ x, ValidCode (k x)).
-  Proof.
-    intros A B c k h.
-    destruct c.
-    - cbn. apply inversion_valid_opr in h. intuition auto.
-      constructor. auto.
-    - cbn. apply inversion_valid_getr in h. intuition auto.
-      constructor. auto.
-    - cbn. apply inversion_valid_putr in h. split.
-      + constructor. intuition auto.
-      + intros []. intuition auto.
-    - cbn. split.
-      + constructor.
-      + intro. eapply inversion_valid_sampler in h. eauto.
   Qed.
 
   Lemma bind_assoc :

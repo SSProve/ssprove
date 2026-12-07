@@ -19,10 +19,9 @@
     the mem predicate doesn't compute in itself.
 
   - package_obtac
-    This tactic can be used as an obligation tactic for Program or Equations
-    mode.
+    This tactic can be used as an obligation tactic for Program mode.
     It can be set with
-    Obligation Tactic := package_obtac.
+    Local Obligation Tactic := package_obtac.
 
 **)
 
@@ -34,10 +33,7 @@ Unset SsrOldRewriteGoalsOrder. (* remove the line when requiring MathComp >= 2.6
 From extructures Require Import ord fset fmap.
 From SSProve.Crypt Require Import Prelude Axioms pkg_core_definition
   pkg_composition pkg_notation choice_type fmap_extra.
-From Stdlib Require Import Utf8 Setoids.Setoid Classes.Morphisms.
-
-From Equations Require Import Equations.
-Require Equations.Prop.DepElim.
+From Stdlib Require Import Utf8 Setoids.Setoid Classes.Morphisms Program.Tactics.
 
 Import PackageNotation.
 #[local] Open Scope package_scope.
@@ -46,10 +42,12 @@ Set Bullet Behavior "Strict Subproofs".
 Set Default Goal Selector "!".
 Set Primitive Projections.
 
+(* Reset obligation tactic as overridden by mathcomp-classical/filter.v *)
+#[global,export] Obligation Tactic := program_simpl.
+
 Ltac package_obtac :=
   (* Or try (Tactics.program_simpl; fail); simpl ? *)
   Tactics.program_simplify ;
-  CoreTactics.equations_simpl ;
   try Tactics.program_solve_wf ;
   try fmap_solve.
 
@@ -136,7 +134,8 @@ Proof.
     rewrite //= 2!setmE.
     destruct (m == n) eqn:e.
     + move: e => /eqP e o.
-      noconf e. noconf o. by exists f.
+      case: o => ? ?. subst.
+      by exists f.
     + destruct h as [he _].
       specialize (he (m, (S, T))).
       simpl in he.
@@ -145,7 +144,7 @@ Proof.
     rewrite //= 2!setmE.
     destruct (m == n) eqn:e.
     + intros [g H].
-      by noconf H.
+      case: H => H' ? ?; by subst.
     + intros [g H].
       destruct h as [he _].
       specialize (he (m, (S, T))).
@@ -156,7 +155,8 @@ Proof.
     rewrite //= setmE.
     destruct (m == n) eqn:e.
     + move: e => /eqP e o.
-      noconf e. noconf o. apply c.
+      case: o => ?. subst.
+      apply c.
     + destruct h as [_ hi].
       apply hi.
 Qed.
