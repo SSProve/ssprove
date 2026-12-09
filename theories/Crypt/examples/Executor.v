@@ -22,8 +22,6 @@ Section Executor.
 
   Context (sample : ∀ (e : choice_type), nat → option (nat * e)).
 
-  Scheme All for option.
-
   Inductive NatState :=
   | NSUnit
   | NSNat (n : nat)
