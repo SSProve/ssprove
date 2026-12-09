@@ -1,5 +1,20 @@
 -Q theories SSProve
 
+# Ignore deprecations that we cannot fix yet
+# due to supporting an older version.
+-arg -w -arg -deprecated-since-extructures-0.6.0
+-arg -w -arg -deprecated-since-mathcomp-2.5.0
+-arg -w -arg -deprecated-since-mathcomp-2.6.0
+-arg -w -arg -deprecated-since-9.1
+-arg -w -arg -deprecated-since-9.2
+-arg -w -arg -deprecated-since-1.17.0 # mathcomp-analysis version
+# Solve these two when revising notations for move to finmap.
+-arg -w -arg -level-0-notation-not-closed
+-arg -w -arg -closed-notation-not-level-0
+-arg -w -arg -postfix-notation-not-level-1
+# Due to HB.
+-arg -w -arg -redundant-canonical-projection
+
 theories/Mon/Base.v
 theories/Mon/SPropBase.v
 theories/Mon/SPropMonadicStructures.v

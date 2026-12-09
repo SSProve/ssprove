@@ -12,12 +12,9 @@ From SSProve.Crypt Require Import jasmin_word jasmin_util.
 
 From HB Require Import structures.
 
+#[non_forgetful_inheritance]
 HB.instance Definition _ nbits :=
   [Ord of (word nbits) by <:].
-
-HB.instance Definition _ nbits :=
-  [Choice of (word nbits) by <:].
-
 
 
 (**

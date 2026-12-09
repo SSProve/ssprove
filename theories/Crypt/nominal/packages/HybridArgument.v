@@ -180,7 +180,7 @@ Ltac replace_next :=
   | |- context[ (?n <= ?m)%N ] =>
       try replace_true (n <= m)%N ;
       try replace_false (n <= m)%N
-  | |- context[ (?n == ?m :> nat)%B ] =>
+  | |- context[ (?n == ?m)%B ] =>
       try replace_true (n == m :> nat)%B ;
       try replace_false (n == m :> nat)%B
   end.
