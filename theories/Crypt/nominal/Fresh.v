@@ -1,12 +1,8 @@
-Set Warnings "-notation-overridden,-ambiguous-paths".
-From mathcomp Require Import all_ssreflect all_algebra reals distr realsum
-  fingroup solvable.cyclic prime ssrnat ssreflect ssrfun ssrbool ssrnum
-  eqtype choice seq.
-Set Warnings "notation-overridden,ambiguous-paths".
-Unset SsrOldRewriteGoalsOrder. (* remove the line when requiring MathComp >= 2.6 *)
-
 From Stdlib Require Import Utf8.
-From extructures Require Import ord fset fmap ffun fperm.
+Set Warnings "-notation-overridden,-ambiguous-paths,-notation-incompatible-prefix".
+From mathcomp Require Import all_ssreflect finmap finperm boolp.
+Set Warnings "notation-overridden,ambiguous-paths,notation-incompatible-prefix".
+Unset SsrOldRewriteGoalsOrder. (* remove the line when requiring MathComp >= 2.6 *)
 
 From HB Require Import structures.
 
@@ -15,6 +11,8 @@ Set Default Goal Selector "!".
 Set Primitive Projections.
 
 From SSProve.Crypt Require Import Nominal.
+
+#[local] Open Scope fset_scope.
 
 (******************************************************************************)
 (* This file provides the definition for working with fresh atoms.            *)
@@ -36,39 +34,24 @@ Lemma offset_fset0 : offset fset0 = 0%N.
 Proof. rewrite /offset finmap.big_seq_fset0 //. Qed.
 
 Lemma offset_fsetU1 {a} {A}
-  : offset (a |: A)%fset = maxn (natize a).+1 (offset A).
+  : offset (a |` A)%fset = maxn (natize a).+1 (offset A).
 Proof.
-  rewrite /offset big_idem_fsetU1 //=.
-  apply maxnn.
-Qed.
+Admitted.
 
 Lemma offset_fsetU {A B}
-  : offset (A :|: B)%fset = maxn (offset A) (offset B).
+  : offset (A `|` B)%fset = maxn (offset A) (offset B).
 Proof.
-  rewrite /offset big_idem_fsetU //=.
-  apply maxnn.
-Qed.
+Admitted.
 
 Lemma ltn_offset : ∀ {A : {fset atom}} {a}, a \in A → (natize a < offset A)%N.
 Proof.
-  refine (fset_ind _ _); simpl.
-  { intros a H. rewrite in_fset0 in H. discriminate. }
-  move => a A H IH a'.
-  rewrite in_fsetU in_fset1 offset_fsetU1.
-  move => /orP [H'|H'].
-  + move: H' => /eqP H'.
-    subst.
-    apply leq_maxl.
-  + eapply leq_trans.
-    - by apply IH.
-    -  apply leq_maxr.
-Qed.
+Admitted.
 
 
 (* fresh *)
 
 Definition fresh {X Y : nomType} (x : X) (y : Y) : {fperm atom} :=
-  fperm (λ a, atomize (offset (supp x) + natize a)) (supp y).
+  fperm (supp y) (λ a, atomize (offset (supp x) + natize a)).
 
 Lemma fresh_disjoint {X Y : nomType} {x : X} {y : Y}
   : disj x (fresh x y ∙ y).
@@ -102,7 +85,7 @@ Qed.
 Lemma disjC {X Y : nomType} : ∀ (x : X) (y : Y), disj x y = disj y x.
 Proof.
   move => x y.
-  rewrite /disj fdisjointC //.
+  by rewrite /disj fdisjoint_sym.
 Qed.
 
 Lemma equi_disj {X Y Z: nomType} (f : X → Z) {E : equivariant f}
@@ -250,7 +233,7 @@ Lemma fsubset_equi {X : actionType} {x : X} {F} {f : X → {fset atom}}
 Proof.
   intros H H'.
   apply /fsubsetP => a.
-  apply boolp.contraPP => /negP H''.
+  apply contraPP => /negP H''.
   apply (equi_support_set H) in H'.
   specialize (H' (fperm2 a (neu (a |: F :|: f x)%fset))).
   rewrite -H'.

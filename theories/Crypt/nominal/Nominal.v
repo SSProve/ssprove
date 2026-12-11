@@ -1,12 +1,8 @@
-Set Warnings "-notation-overridden,-ambiguous-paths".
-From mathcomp Require Import all_ssreflect all_algebra reals distr realsum
-  fingroup solvable.cyclic prime ssrnat ssreflect ssrfun ssrbool ssrnum
-  eqtype choice seq.
-Set Warnings "notation-overridden,ambiguous-paths".
-Unset SsrOldRewriteGoalsOrder. (* remove the line when requiring MathComp >= 2.6 *)
-
 From Stdlib Require Import Utf8.
-From extructures Require Import ord fset fmap ffun fperm.
+Set Warnings "-notation-overridden,-ambiguous-paths,-notation-incompatible-prefix".
+From mathcomp Require Import all_ssreflect finmap finperm boolp.
+Set Warnings "notation-overridden,ambiguous-paths,notation-incompatible-prefix".
+Unset SsrOldRewriteGoalsOrder. (* remove the line when requiring MathComp >= 2.6 *)
 
 From HB Require Import structures.
 
@@ -17,7 +13,9 @@ Set Primitive Projections.
 (* Supress warnings due to use of HB *)
 Set Warnings "-redundant-canonical-projection,-projection-no-head-constant".
 
-Local Obligation Tactic := try done.
+#[local] Open Scope fset_scope.
+
+#[local] Obligation Tactic := try done.
 
 (******************************************************************************)
 (* This file provides basic definitions for working with nominal sets.        *)
@@ -47,7 +45,6 @@ Proof. done. Qed.
 
 HB.instance Definition _ : Equality atom := Equality.copy atom (can_type natizeK).
 HB.instance Definition _ : hasChoice atom := CanHasChoice natizeK.
-HB.instance Definition _ : hasOrd atom := CanHasOrd natizeK.
 
 
 HB.mixin Record HasAction X := {
@@ -63,12 +60,9 @@ Arguments rename {_} _%_fperm & _.
 Implicit Types X Y Z W : actionType.
 Implicit Types π τ : {fperm atom}.
 
-(* ActionOrd is defined here, so that all `actionOrdType`s will
-   also become `NomOrd.type`s. Could also be solved with
-   HB.saturate *)
-#[short(type="actionOrdType")]
+#[short(type="actionChoiceType")]
 HB.structure Definition ActionOrd
-  := { X of hasOrd X & Choice X & HasAction X }.
+  := { X of Choice X & HasAction X }.
 
 
 Declare Scope nominal_scope.
@@ -90,27 +84,28 @@ Proof. move => π x. rewrite -rename_comp fperm_mulsV rename_id //. Qed.
 
 (* Instances of actionType *)
 
-Program Definition atom_Action := HasAction.Build atom appf _ _.
-Obligation 2. move=> f g x /=. rewrite fpermM //. Qed.
+Program Definition atom_Action := HasAction.Build atom (λ f x, f x) _ _.
+Obligation 1. move=> x /=. by rewrite fperm1. Qed.
+Obligation 2. move=> f g x /=. by rewrite fpermM. Qed.
 HB.instance Definition _ : HasAction atom := atom_Action.
 
 
-Program Definition fset_HasAction {X : actionOrdType} : HasAction {fset X}
-  := HasAction.Build {fset X} (λ π xs, imfset (rename π) xs) _ _.
+Program Definition fset_HasAction {X : actionChoiceType} : HasAction {fset X}
+  := HasAction.Build {fset X} (λ π xs, rename π @` xs) _ _.
 Obligation 1.
   move=> X x /=.
-  rewrite -{2}(imfset_id x).
-  apply eq_imfset => l.
+  rewrite -{3}(imfset_id x).
+  apply eq_imfset => // l.
   rewrite rename_id //.
 Qed.
 Obligation 2.
   move=> X f g x /=.
   rewrite -imfset_comp.
-  apply eq_imfset => l.
+  apply eq_imfset => // l.
   rewrite rename_comp //.
 Qed.
 
-HB.instance Definition _ {X : actionOrdType} : HasAction {fset X}
+HB.instance Definition _ {X : actionChoiceType} : HasAction {fset X}
   := fset_HasAction.
 
 
@@ -139,13 +134,13 @@ HB.instance Definition _ {X Y} : HasAction (prod X Y)
   := prod_HasAction.
 
 #[local]
-Lemma fperm_1_inv {T : ordType} : @fperm_inv T 1%fperm = 1%fperm.
+Lemma fperm_1_inv {T : choiceType} : @fperm_inv T 1%fperm = 1%fperm.
 Proof.
   rewrite -(fperm_mul1s 1^-1%fperm) fperm_mulsV //.
 Qed.
 
 #[local]
-Lemma fperm_mul_inv {T : ordType} (π π' : {fperm T})
+Lemma fperm_mul_inv {T : choiceType} (π π' : {fperm T})
   : (π * π')^-1%fperm = (π'^-1 * π^-1)%fperm.
 Proof.
   eapply fperm_mulsI.
@@ -159,12 +154,12 @@ Program Definition fun_HasAction {X Y}
   := HasAction.Build _ (λ π f x, π ∙ f (π^-1%fperm ∙ x)) _ _.
 Obligation 1.
   move=> X Y f.
-  apply boolp.funext => x.
+  apply funext => x.
   rewrite fperm_1_inv 2!rename_id //.
 Qed.
 Obligation 2.
   move=> X Y π π' f.
-  apply boolp.funext => x.
+  apply funext => x.
   rewrite fperm_mul_inv 2!rename_comp //.
 Qed.
 
@@ -192,7 +187,7 @@ HB.structure Definition Nominal
 
 #[short(type="nomOrdType")]
 HB.structure Definition NominalOrd
-  := { X of hasOrd X & Choice X & IsNominal X & HasAction X }.
+  := { X of Choice X & IsNominal X & HasAction X }.
 
 
 (* discrete nominal types *)
@@ -213,7 +208,6 @@ HB.builders Context (X : Type) (_ : DeclareDiscrete X).
   HB.instance Definition _ : HasAction X := to_Action.
 
   Program Definition to_Nominal := IsNominal.Build X (λ _, fset0) _ _.
-  Obligation 2. move=> /= x F H. apply fsub0set. Qed.
   HB.instance Definition _ : IsNominal X := to_Nominal.
 
   Program Definition to_Discrete := IsDiscrete.Build X _.
@@ -265,7 +259,7 @@ Lemma equi2_prove {X Y Z} (f : X → Y → Z)
   : (∀ π x y, π ∙ (f x y) = f (π ∙ x) (π ∙ y)) → equivariant f.
 Proof.
   intros P π x.
-  apply boolp.funext => y.
+  apply funext => y.
   specialize (P π x (π^-1 ∙ y)).
   rewrite renameKV in P.
   rewrite -P //.
@@ -310,7 +304,7 @@ Lemma equi_Prop {X} (f : X → Prop) : (∀ π x, f x → f (π ∙ x)) → equi
 Proof.
   intros H π x.
   rewrite absorb.
-  apply boolp.propext.
+  apply propext.
   split. { apply H. }
   intros H'.
   rewrite -(renameK π x).
@@ -338,7 +332,7 @@ Proof.
   rewrite H'.
   2: rewrite fpermK //.
   unfold rename; simpl.
-  apply mem_imfset, H''.
+  apply in_imfset, H''.
 Qed.
 
 Lemma equi_bool {X} {f : X → bool} : (∀ π x, f x → f (π ∙ x)) → equivariant f.
@@ -355,19 +349,21 @@ Proof.
     by rewrite H in E.
 Qed.
 
-Lemma fsubset_equi {X : actionOrdType} : @equivariant _ _ (@fsubset X).
+Lemma fsubset_equi {X : actionChoiceType} : @equivariant _ _ (@fsubset X).
 Proof.
   apply equi_fun.
   apply equi_bool.
   simpl => π [F G] //= H.
-  apply imfsetS, H.
+  apply subset_imfset.
+  apply /fsubsetP.
+  apply H.
 Qed.
 
-Lemma equi_fset {X} {Y : actionOrdType} {f : X → {fset Y}}
-  : (∀ π x, π ∙ f x :<=: f (π ∙ x))%fset → equivariant f.
+Lemma equi_fset {X} {Y : actionChoiceType} {f : X → {fset Y}}
+  : (∀ π x, π ∙ f x `<=` f (π ∙ x))%fset → equivariant f.
 Proof.
   intros H π x.
-  rewrite -boolp.eq_opE eqEfsubset.
+  rewrite -eq_opE eqEfsubset.
   rewrite H //=.
   specialize (H π^-1%fperm (π ∙ x)).
   rewrite renameK in H.
@@ -375,13 +371,13 @@ Proof.
   apply fsubset_equi.
 Qed.
 
-Lemma fsetU_equi {X : actionOrdType} : equivariant (@fsetU X).
+Lemma fsetU_equi {X : actionChoiceType} : equivariant (@fsetU X).
 Proof.
   apply equi_fun => π //= [F G] //=.
   apply imfsetU.
 Qed.
 
-Lemma fsetI_equi {X : actionOrdType} : equivariant (@fsetI X).
+Lemma fsetI_equi {X : actionChoiceType} : equivariant (@fsetI X).
 Proof.
   apply equi_fun => π //= [F G] //=.
   apply imfsetI.
@@ -389,24 +385,24 @@ Proof.
   rewrite -(renameK π x) -(renameK π y) H //.
 Qed.
 
-Lemma in_mem_equi {X : actionOrdType} : equivariant (λ (x : X) (xs : {fset X}), x \in xs).
+Lemma in_mem_equi {X : actionChoiceType} : equivariant (λ (x : X) (xs : {fset X}), x \in xs).
 Proof.
   apply equi_fun.
   apply equi_bool => π //= [x xs] //= H.
-  eapply (mem_imfset) in H.
+  apply in_imfset.
   apply H.
 Qed.
 
-Lemma eq_op_equi {X : actionOrdType} : equivariant (@eq_op X).
+Lemma eq_op_equi {X : actionChoiceType} : equivariant (@eq_op X).
 Proof.
   apply equi_fun.
   apply equi_bool => //= π [F G] //= H.
-  rewrite boolp.eq_opE in H.
+  rewrite eq_opE in H.
   rewrite H.
   apply eq_refl.
 Qed.
 
-Lemma fdisjoint_equi {X : actionOrdType} : equivariant (@fdisjoint X).
+Lemma fdisjoint_equi {X : actionChoiceType} : equivariant (@fdisjoint X).
 Proof.
   apply equi_fun.
   apply equi_bool => //= π [F G] //= H.
@@ -456,7 +452,7 @@ HB.instance Definition _ {X Y : nomType} : IsNominal (prod X Y)
   := prod_IsNominal.
 
 
-Lemma fset1_equi {X : actionOrdType} : equivariant (@fset1 X).
+Lemma fset1_equi {X : actionChoiceType} : equivariant (@fset1 X).
 Proof.
   apply equi_fset.
   intros π x.
@@ -513,7 +509,7 @@ Obligation 1.
 Qed.
 Obligation 2.
   move=> /= X x F H.
-  induction x => //=; [ apply fsub0set |].
+  induction x => //=.
   rewrite fsubUset.
   apply /andP; split.
   + apply support_sub => π H'.
@@ -528,13 +524,6 @@ Qed.
 
 HB.instance Definition _ {X : nomType} : IsNominal (seq X)
   := seq_IsNominal.
-
-Lemma fset_equi {X : actionOrdType} : @equivariant (seq X) _ fset.
-Proof.
-  intros π xs.
-  rewrite /rename //= imfset_fset //.
-Qed.
-
 
 Lemma eq_in_F {X} {π π' : {fperm atom}} {F} {x : X} :
   support_set x F →
