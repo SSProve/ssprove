@@ -26,8 +26,8 @@ Notation "( x ; y ; z )" := (x ; ( y ; z)).
 Notation "( x ; y ; z ; t )" := (x ; ( y ; (z ; t))).
 Notation "( x ; y ; z ; t ; u )" := (x ; ( y ; (z ; (t ; u)))).
 Notation "( x ; y ; z ; t ; u ; v )" := (x ; ( y ; (z ; (t ; (u ; v))))).
-Notation "x .π1" := (@projT1 _ _ x) (at level 3, format "x '.π1'").
-Notation "x .π2" := (@projT2 _ _ x) (at level 3, format "x '.π2'").
+Notation "x .π1" := (@projT1 _ _ x) (format "x '.π1'").
+Notation "x .π2" := (@projT2 _ _ x) (format "x '.π2'").
 
 
 (* Handy rewrite on sig *)

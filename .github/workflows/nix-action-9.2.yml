@@ -211,15 +211,6 @@ jobs:
 name: Nix CI for bundle 9.2
 on:
   pull_request:
-    paths:
-    - .github/workflows/nix-action-9.2.yml
-  pull_request_target:
-    paths-ignore:
-    - .github/workflows/nix-action-9.2.yml
-    types:
-    - opened
-    - synchronize
-    - reopened
   push:
     branches:
     - main

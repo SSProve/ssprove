@@ -36,7 +36,7 @@ Section Category.
   Global Existing Instance Comp_proper.
 End Category.
 
-Notation "C ⦅ A ; B ⦆" := (Hom C A B) (at level 60).
+Notation "C ⦅ A ; B ⦆" := (Hom C A B).
 Notation "f ∙ g" := (Comp _ f g) (at level 55).
 Notation "f ∼ g" := (sim _ f g) (at level 65).
 Arguments Id {_} _.

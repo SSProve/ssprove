@@ -20,8 +20,8 @@ Module SPropNotations.
 
   Notation "⦑ t ⦒" := (exist _ t _).
 
-  Notation " x ∙1" := (proj1_sig x) (at level 2).
-  Notation " x ∙2" := (proj2_sig x) (at level 2).
+  Notation " x ∙1" := (proj1_sig x).
+  Notation " x ∙2" := (proj2_sig x).
 
 End SPropNotations.
 

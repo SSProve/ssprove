@@ -45,7 +45,7 @@ Section CartesianCategory.
 End CartesianCategory.
 
 Notation "A ⨰ B" := (cc_prod _ ⟨A, B⟩) (at level 65).
-Notation "⟪ f | g ⟫" := (cc_prod_into _ f g) (at level 50).
+Notation "⟪ f | g ⟫" := (cc_prod_into _ f g).
 
 Definition projl {C : cartesian_category} {A B : C} : C⦅A⨰B;A⦆ :=
   cc_projl C ⟨A,B⟩.
@@ -82,7 +82,7 @@ Section EnrichedCat.
 End EnrichedCat.
 
 Arguments enriched_cat : clear implicits.
-Notation "D ⟦ X ; Y ⟧" := (ec_Hom D X Y) (at level 50).
+Notation "D ⟦ X ; Y ⟧" := (ec_Hom D X Y).
 
 Section EnrichedFunctor.
   Context {C:cartesian_category} {D E : enriched_cat C}.
